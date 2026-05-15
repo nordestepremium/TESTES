@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Estoque Teste Psicológico</title>
+  <meta name="theme-color" content="#0f766e" />
+  <script src="https://unpkg.com/html5-qrcode" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js" defer></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --primary: #0f766e;
+      --primary-hover: #0d645d;
+      --primary-soft: #f0fdfa;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --success: #10b981;
+      --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+      --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+      --radius-md: 12px;
+      --radius-lg: 16px;
+    }
+    
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    
+    html, body { 
+      margin: 0; padding: 0; min-height: 100%; 
+      font-family: 'Inter', system-ui, -apple-system, sans-serif; 
+      background-color: var(--bg); 
+      color: var(--text);
+      font-size: 13px; /* Fonte menor conforme solicitado */
+      line-height: 1.5;
+    }
+
+    body { min-height: 100vh; padding-bottom: 100px; }
+
+    h1, h2, h3 { font-weight: 700; margin: 0; color: #0f172a; letter-spacing: -0.02em; }
+    h1 { font-size: 1.5rem; }
+    h2 { font-size: 1.2rem; }
+    h3 { font-size: 1.1rem; }
+
+    button { 
+      border: 0; cursor: pointer; border-radius: var(--radius-md);
+      font-weight: 600; font-size: 13px;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    button:active { transform: scale(0.98); }
+
+    .app { max-width: 600px; margin: 0 auto; padding: 16px; }
+
+    /* Header modernizado */
+    .hero {
+      margin-bottom: 24px;
+      text-align: center;
+    }
+    .logo-wrap {
+      width: 70px; height: 70px; margin: 0 auto 12px;
+      border-radius: 18px; background: white;
+      box-shadow: var(--shadow-md); border: 1px solid var(--line);
+      overflow: hidden; display: flex; align-items: center; justify-content: center;
+    }
+    .logo-wrap img { width: 100%; height: 100%; object-fit: contain; }
+    .hero-clinic { color: var(--primary); font-weight: 800; text-transform: uppercase; font-size: 11px; letter-spacing: 0.1em; }
+
+    /* Métricas compactas */
+    .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+    .metric {
+      background: var(--surface); padding: 12px 8px; border-radius: var(--radius-md);
+      border: 1px solid var(--line); box-shadow: var(--shadow-sm); text-align: center;
+    }
+    .metric .label { color: var(--muted); font-size: 10px; font-weight: 600; display: block; margin-bottom: 4px; }
+    .metric .value { font-size: 1.2rem; font-weight: 800; color: var(--primary); }
+    .metric.danger .value { color: var(--danger); }
+
+    /* Seções */
+    .section { display: none; gap: 16px; }
+    .section.active { display: grid; }
+
+    /* Cards e Painéis */
+    .card {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: var(--radius-lg); padding: 16px; box-shadow: var(--shadow-sm);
+    }
+    .panel-sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
+
+    /* Grid de Estoque no Card de Teste */
+    .test-card { display: flex; flex-direction: column; gap: 12px; }
+    .test-info { display: flex; justify-content: space-between; align-items: flex-start; }
+    .stock-display {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      background: var(--bg); padding: 12px; border-radius: var(--radius-md);
+    }
+    .stock-item { text-align: center; }
+    .stock-item .label { font-size: 10px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .stock-item .val { font-size: 1.4rem; font-weight: 800; display: block; color: #1e293b; }
+
+    /* Botões */
+    .btn-primary { background: var(--primary); color: white; padding: 12px 20px; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: var(--primary-soft); color: var(--primary); padding: 10px 16px; }
+    .btn-ghost { background: transparent; border: 1px solid var(--line); color: var(--muted); padding: 10px 16px; }
+    .btn-ghost:hover { background: var(--bg); color: var(--text); }
+    .btn-danger { background: #fef2f2; color: var(--danger); padding: 10px 16px; }
+    .cta-main { width: 100%; font-size: 14px; padding: 14px; background: #0f172a; color: white; }
+
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    /* Navegação inferior (mais limpa) */
+    .nav {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      width: calc(100% - 32px); max-width: 500px;
+      background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 24px;
+      display: flex; justify-content: space-around; padding: 8px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1); z-index: 100;
+    }
+    .nav button {
+      flex-direction: column; background: transparent; gap: 2px;
+      color: var(--muted); padding: 8px; border-radius: 16px; flex: 1;
+    }
+    .nav button span { font-size: 10px; font-weight: 500; }
+    .nav button.active { color: var(--primary); background: white; box-shadow: var(--shadow-sm); }
+
+    /* Alertas */
+    .alert-box {
+      border-left: 4px solid var(--warning); background: #fffbeb;
+      padding: 10px 12px; border-radius: 8px; font-size: 12px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+      display: none; align-items: flex-end; justify-content: center; z-index: 200;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      width: 100%; max-width: 500px; background: white;
+      border-radius: 24px 24px 0 0; padding: 24px;
+      max-height: 80vh; overflow-y: auto;
+    }
+
+    /* Utilitários */
+    .badge { padding: 4px 8px; border-radius: 6px; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+    .badge-ok { background: #d1fae5; color: #065f46; }
+    .badge-warn { background: #fee2e2; color: #991b1b; }
+    
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .field label { font-weight: 600; font-size: 12px; color: var(--muted); }
+    .field input, .field select {
+      padding: 12px; border: 1px solid var(--line); border-radius: 10px; outline: none;
+    }
+    .field input:focus { border-color: var(--primary); }
+
+    .toast {
+      position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+      background: #334155; color: white; padding: 10px 20px; border-radius: 999px;
+      font-weight: 500; z-index: 300; display: none; box-shadow: var(--shadow-md);
+    }
+    .toast.show { display: block; }
+    
+    .fab {
+      position: fixed; right: 20px; bottom: 100px;
+      width: 56px; height: 56px; border-radius: 28px;
+      background: var(--primary); color: white; font-size: 24px;
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.3); z-index: 90;
+    }
+
+    @media print { .nav, .fab, .no-print { display: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="toast" id="toast"></div>
+
+  <!-- GATE DE ACESSO -->
+  <div class="gate" id="authGate">
+    <div style="background: white; padding: 32px; border-radius: 24px; width: 90%; max-width: 400px; text-align: center; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);">
+      <div style="font-size: 40px; margin-bottom: 16px;">🧠</div>
+      <h2 style="margin-bottom: 8px;">Estoque Psicológico</h2>
+      <p style="color: var(--muted); font-size: 13px; margin-bottom: 24px;">Controle de testes profissional</p>
+      <div id="gateBody"></div>
+    </div>
+  </div>
+
+  <div class="app" id="appShell" style="display:none;">
+    <header class="hero">
+      <div class="hero-clinic" id="headerClinicName">Clínica</div>
+      <div class="logo-wrap" id="headerLogoWrap"></div>
+      <h1>Estoque de Testes</h1>
+      <div class="summary">
+        <div class="metric"><span class="label">Testes</span><div class="value" id="metricTests">0</div></div>
+        <div class="metric"><span class="label">Folhas</span><div class="value" id="metricSheets">0</div></div>
+        <div class="metric" id="metricAlertsCard"><span class="label">Críticos</span><div class="value" id="metricAlerts">0</div></div>
+      </div>
+    </header>
+
+    <section class="section active" id="dashboard"></section>
+    <section class="section" id="cadastro"></section>
+    <section class="section" id="reports"></section>
+    <section class="section" id="scanner"></section>
+    <section class="section" id="settings"></section>
+  </div>
+
+  <button class="fab no-print" id="fabAdd">＋</button>
+
+  <nav class="nav no-print" id="appNav" style="display:none;">
+    <button class="active" data-target="dashboard">🏠<span>Início</span></button>
+    <button data-target="cadastro">🧪<span>Testes</span></button>
+    <button data-target="reports">📄<span>Docs</span></button>
+    <button data-target="scanner">📷<span>QR</span></button>
+    <button data-target="settings">⚙️<span>Ajustes</span></button>
+  </nav>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" id="modalContent"></div>
+  </div>
+
+  <script>
+    // Configurações do Firebase
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBiDNRcWHp-7IleJJ6Va6qCiYkInvD1eOI",
+      authDomain: "estoquepsico.firebaseapp.com",
+      databaseURL: "https://estoquepsico-default-rtdb.firebaseio.com",
+      projectId: "estoquepsico",
+      storageBucket: "estoquepsico.firebasestorage.app",
+      messagingSenderId: "225844335941",
+      appId: "1:225844335941:web:44b6904113437a1b569a2c"
+    };
+
+    const STORAGE_PREFIX = 'psych-stock-pro-v4';
+    const ACTIVE_CLINIC_KEY = 'psych-stock-active-clinic';
+    const $ = (s) => document.querySelector(s);
+    const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+    let state = { tests: [], movements: [], preferences: { clinicName: 'Minha Clínica' } };
+    let currentSection = 'dashboard';
+    let currentUser = null;
+    let activeClinicId = null;
+    let firebaseDb = null;
+
+    // Inicialização
+    document.addEventListener('DOMContentLoaded', () => {
+      if (typeof firebase !== 'undefined') {
+        firebase.initializeApp(FIREBASE_CONFIG);
+        firebaseDb = firebase.firestore();
+        initAuth();
+      }
+      setupNav();
+    });
+
+    function initAuth() {
+      firebase.auth().onAuthStateChanged(user => {
+        if (user) {
+          currentUser = user;
+          loadClinics();
+        } else {
+          renderLogin();
+        }
+      });
+    }
+
+    function renderLogin() {
+      $('#authGate').style.display = 'flex';
+      $('#appShell').style.display = 'none';
+      $('#gateBody').innerHTML = `
+        <button class="btn-primary cta-main" onclick="loginGoogle()">Entrar com Google</button>
+        <p style="margin-top:16px; font-size:11px; color:var(--muted);">Acesso via conta institucional ou Gmail</p>
+      `;
+    }
+
+    async function loginGoogle() {
+      const provider = new firebase.auth.GoogleAuthProvider();
+      try { await firebase.auth().signInWithPopup(provider); } catch(e) { alert(e.message); }
+    }
+
+    async function loadClinics() {
+      const snap = await firebaseDb.collection('users').doc(currentUser.uid).get();
+      const profile = snap.data();
+      if (profile && profile.clinics && profile.clinics.length > 0) {
+        // Se já tem clínica, carrega a última ou a primeira
+        activeClinicId = localStorage.getItem(ACTIVE_CLINIC_KEY) || profile.clinics[0].id;
+        startApp(activeClinicId);
+      } else {
+        $('#gateBody').innerHTML = `
+          <div class="field"><input id="newClinicName" placeholder="Nome da Clínica" /></div>
+          <button class="btn-primary cta-main" onclick="createFirstClinic()">Criar minha clínica</button>
+        `;
+      }
+    }
+
+    async function createFirstClinic() {
+      const name = $('#newClinicName').value.trim();
+      if (!name) return;
+      const id = 'c-' + Math.random().toString(36).substr(2, 9);
+      const clinicData = { id, name, role: 'admin' };
+      
+      await firebaseDb.collection('clinics').doc(id).set({
+        name,
+        state: { tests: [], movements: [], preferences: { clinicName: name } }
+      });
+      
+      await firebaseDb.collection('users').doc(currentUser.uid).set({
+        clinics: [clinicData]
+      }, { merge: true });
+
+      startApp(id);
+    }
+
+    function startApp(clinicId) {
+      activeClinicId = clinicId;
+      localStorage.setItem(ACTIVE_CLINIC_KEY, clinicId);
+      $('#authGate').style.display = 'none';
+      $('#appShell').style.display = 'block';
+      $('#appNav').style.display = 'flex';
+      
+      // Listener em tempo real para o estado da clínica
+      firebaseDb.collection('clinics').doc(clinicId).onSnapshot(doc => {
+        if (doc.exists()) {
+          state = doc.data().state || state;
+          renderAll();
+        }
+      });
+    }
+
+    function setupNav() {
+      $$('#appNav button').forEach(btn => {
+        btn.onclick = () => navigate(btn.dataset.target);
+      });
+      $('#fabAdd').onclick = () => navigate('cadastro');
+    }
+
+    function navigate(target) {
+      currentSection = target;
+      $$('.section').forEach(s => s.classList.remove('active'));
+      $(`#${target}`).classList.add('active');
+      $$('#appNav button').forEach(b => b.classList.toggle('active', b.dataset.target === target));
+      
+      // MODIFICAÇÃO SOLICITADA: Retirado o window.scrollTo ou alterado para não afetar o topo se necessário
+      // Se quiser manter a navegação mas sem dar o jump, apenas comente a linha abaixo.
+      // window.scrollTo({ top: 0, behavior: 'smooth' }); 
+      
+      renderSection(target);
+    }
+
+    function renderAll() {
+      $('#headerClinicName').innerText = state.preferences.clinicName;
+      $('#metricTests').innerText = state.tests.length;
+      $('#metricSheets').innerText = state.tests.reduce((acc, t) => acc + t.totalSheets, 0);
+      const alerts = state.tests.filter(t => t.totalSheets <= t.sheetsPerBlock).length;
+      $('#metricAlerts').innerText = alerts;
+      $('#metricAlertsCard').classList.toggle('danger', alerts > 0);
+      renderSection(currentSection);
+    }
+
+    function renderSection(name) {
+      const root = $(`#${name}`);
+      if (name === 'dashboard') renderDashboard(root);
+      if (name === 'cadastro') renderCadastro(root);
+      if (name === 'settings') renderSettings(root);
+    }
+
+    function renderDashboard(root) {
+      const alerts = state.tests.filter(t => t.totalSheets <= t.sheetsPerBlock);
+      root.innerHTML = `
+        ${alerts.length ? `
+          <div class="alert-box">
+            <strong>⚠️ Atenção:</strong> ${alerts.length} item(s) atingiram o nível crítico.
+          </div>
+        ` : ''}
+        <div style="display:grid; gap:16px;">
+          ${state.tests.map(t => `
+            <div class="card test-card">
+              <div class="test-info">
+                <div>
+                  <h3>${t.name}</h3>
+                  <span style="font-size:10px; color:var(--muted)">1 bloco = ${t.sheetsPerBlock} fls</span>
+                </div>
+                <span class="badge ${t.totalSheets <= t.sheetsPerBlock ? 'badge-warn' : 'badge-ok'}">
+                  ${t.totalSheets <= t.sheetsPerBlock ? 'Crítico' : 'Estoque Ok'}
+                </span>
+              </div>
+              <div class="stock-display">
+                <div class="stock-item">
+                  <span class="label">Total Folhas</span>
+                  <span class="val">${t.totalSheets}</span>
+                </div>
+                <div class="stock-item">
+                  <span class="label">Em blocos</span>
+                  <span class="val">${(t.totalSheets / t.sheetsPerBlock).toFixed(1)}</span>
+                </div>
+              </div>
+              <button class="cta-main" onclick="quickOut('${t.id}')">BAIXAR 1 FOLHA</button>
+              <div class="btn-row">
+                <button class="btn-ghost" onclick="openMovementModal('${t.id}', 'entry')">Entrada</button>
+                <button class="btn-ghost" onclick="openQrModal('${t.id}')">QR Gaveta</button>
+              </div>
+            </div>
+          `).join('')}
+          ${state.tests.length === 0 ? '<div style="text-align:center; padding:40px; color:var(--muted)">Nenhum teste cadastrado.</div>' : ''}
+        </div>
+      `;
+    }
+
+    async function quickOut(id) {
+      const test = state.tests.find(t => t.id === id);
+      if (test.totalSheets > 0) {
+        test.totalSheets -= 1;
+        state.movements.push({
+          testId: id,
+          qty: 1,
+          type: 'exit',
+          date: new Date().toISOString()
+        });
+        await saveState();
+        showToast('Baixa de 1 folha realizada!');
+      }
+    }
+
+    async function saveState() {
+      await firebaseDb.collection('clinics').doc(activeClinicId).update({ state });
+    }
+
+    function renderCadastro(root) {
+      root.innerHTML = `
+        <div class="card">
+          <h2>Novo Teste</h2>
+          <div class="field">
+            <label>Nome do Teste</label>
+            <input id="testName" placeholder="Ex: WISC, BPA..." />
+          </div>
+          <div class="btn-row">
+            <div class="field">
+              <label>Fls por Bloco</label>
+              <input id="testBlock" type="number" value="25" />
+            </div>
+            <div class="field">
+              <label>Blocos Iniciais</label>
+              <input id="testInitial" type="number" value="1" />
+            </div>
+          </div>
+          <button class="btn-primary cta-main" onclick="addTest()">CADASTRAR TESTE</button>
+        </div>
+      `;
+    }
+
+    async function addTest() {
+      const name = $('#testName').value;
+      const block = parseInt($('#testBlock').value);
+      const initial = parseInt($('#testInitial').value);
+      if (!name) return;
+
+      const newTest = {
+        id: 't-' + Math.random().toString(36).substr(2, 9),
+        name,
+        sheetsPerBlock: block,
+        totalSheets: block * initial,
+        createdAt: new Date().toISOString()
+      };
+
+      state.tests.push(newTest);
+      await saveState();
+      navigate('dashboard');
+      showToast('Teste cadastrado com sucesso!');
+    }
+
+    function showToast(msg) {
+      const el = $('#toast');
+      el.innerText = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 3000);
+    }
+
+    function openMovementModal(id, type) {
+      const test = state.tests.find(t => t.id === id);
+      showModal(`
+        <h3>${type === 'entry' ? 'Entrada' : 'Saída'} - ${test.name}</h3>
+        <div class="field">
+          <label>${type === 'entry' ? 'Quantidade em Blocos' : 'Quantidade em Folhas'}</label>
+          <input id="movQty" type="number" value="1" />
+        </div>
+        <button class="btn-primary cta-main" onclick="confirmMovement('${id}', '${type}')">CONFIRMAR</button>
+        <button class="btn-ghost cta-main" style="margin-top:8px;" onclick="closeModal()">CANCELAR</button>
+      `);
+    }
+
+    async function confirmMovement(id, type) {
+      const qty = parseInt($('#movQty').value);
+      const test = state.tests.find(t => t.id === id);
+      
+      if (type === 'entry') {
+        test.totalSheets += (qty * test.sheetsPerBlock);
+      } else {
+        test.totalSheets -= qty;
+      }
+      
+      state.movements.push({ testId: id, qty, type, date: new Date().toISOString() });
+      await saveState();
+      closeModal();
+      showToast('Movimentação registrada!');
+    }
+
+    function showModal(html) {
+      $('#modalContent').innerHTML = html;
+      $('#modalBackdrop').classList.add('show');
+    }
+    function closeModal() { $('#modalBackdrop').classList.remove('show'); }
+
+    function openQrModal(id) {
+      const test = state.tests.find(t => t.id === id);
+      showModal(`
+        <div style="text-align:center;">
+          <h3>QR Code da Gaveta</h3>
+          <p style="font-size:11px; color:var(--muted)">Imprima e cole na gaveta do teste ${test.name}</p>
+          <div id="qrcode" style="display:flex; justify-content:center; margin:20px 0;"></div>
+          <button class="btn-ghost cta-main" onclick="window.print()">IMPRIMIR</button>
+          <button class="btn-ghost cta-main" style="margin-top:8px;" onclick="closeModal()">FECHAR</button>
+        </div>
+      `);
+      new QRCode(document.getElementById("qrcode"), {
+        text: "psych-stock-out:" + id,
+        width: 180,
+        height: 180
+      });
+    }
+
+    function renderSettings(root) {
+      root.innerHTML = `
+        <div class="card">
+          <h2>Configurações</h2>
+          <div class="field">
+            <label>Nome da Clínica</label>
+            <input id="prefClinic" value="${state.preferences.clinicName}" />
+          </div>
+          <button class="btn-primary cta-main" onclick="savePrefs()">SALVAR ALTERAÇÕES</button>
+          <button class="btn-danger cta-main" style="margin-top:20px; background:#fef2f2" onclick="firebase.auth().signOut()">SAIR DA CONTA</button>
+        </div>
+      `;
+    }
+
+    async function savePrefs() {
+      state.preferences.clinicName = $('#prefClinic').value;
+      await saveState();
+      showToast('Preferências salvas!');
+    }
+  </script>
+</body>
+</html>
